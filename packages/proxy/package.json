@@ -1,0 +1,31 @@
+{
+  "name": "@resonance-proxy/proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsx watch src/server.ts",
+    "type-check": "tsc --noEmit",
+    "test": "echo 'Tests run from monorepo root: pnpm test:unit'",
+    "e2e": "tsx scripts/e2e-test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@prisma/client": "^6.19.3",
+    "@resonance-proxy/shared": "workspace:*",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^8.3.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/express-rate-limit": "^6.0.2",
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,121 @@
+# policies/default.yaml
+version: "1.0"
+organization: "demo-corp"
+
+defaults:
+  batchIntervalMinutes: 60
+  defaultAction: batch
+  defaultPriority: standard
+  defaultRisk: medium
+
+# Maps MCP tool names to domains
+toolDomainMap:
+  create_purchase_order: procurement
+  approve_invoice: finance
+  reallocate_budget: finance
+  update_employee_record: hr
+
+domains:
+  procurement:
+    rules:
+      - name: "high-value-purchase"
+        conditions:
+          - field: financialExposure
+            operator: gt
+            value: 5000
+        action: escalate
+        priority: critical
+        risk: high
+        explanation: "Purchase exceeds $5,000 — requires immediate human approval"
+
+      - name: "medium-value-purchase"
+        conditions:
+          - field: financialExposure
+            operator: gt
+            value: 1000
+          - field: financialExposure
+            operator: lte
+            value: 5000
+        action: batch
+        priority: standard
+        risk: medium
+        explanation: "Purchase $1,000-$5,000 — batched for review"
+
+      - name: "low-value-purchase"
+        conditions:
+          - field: financialExposure
+            operator: lte
+            value: 1000
+        action: auto_approve
+        priority: low
+        risk: low
+        explanation: "Purchase under $1,000 — auto-approved per policy"
+
+  finance:
+    rules:
+      - name: "budget-reallocation"
+        conditions:
+          - field: toolName
+            operator: eq
+            value: "reallocate_budget"
+        action: escalate
+        priority: critical
+        risk: high
+        explanation: "Budget reallocation requires human approval"
+
+  hr:
+    rules:
+      - name: "employee-record-update"
+        conditions:
+          - field: toolName
+            operator: eq
+            value: "update_employee_record"
+        action: batch
+        priority: standard
+        risk: medium
+        explanation: "Employee record updates batched for review"
+
+  general:
+    rules:
+      - name: "catch-all"
+        conditions: []  # empty = always matches
+        action: batch
+        priority: standard
+        risk: low
+        explanation: "Unclassified action — batched for review"
+
+# AI governance compliance framework mappings
+# Maps policy rule names to the regulatory frameworks they satisfy
+compliance:
+  frameworks:
+    - id: EU_AI_ACT_ART14
+      name: "EU AI Act — Article 14: Human Oversight"
+      jurisdiction: EU
+      applies_to: [ESCALATE, BATCH]
+    - id: EU_AI_ACT_ART13
+      name: "EU AI Act — Article 13: Transparency"
+      jurisdiction: EU
+      applies_to: [ESCALATE, BATCH, AUTO_APPROVE]
+    - id: NIST_MANAGE_4_1
+      name: "NIST AI RMF — MANAGE 4.1: Incident Response"
+      jurisdiction: US
+      applies_to: [ESCALATE, BLOCK]
+    - id: CANADA_AIDA_S12
+      name: "Canada AIDA — S.12: High-Impact System Oversight"
+      jurisdiction: CA
+      applies_to: [ESCALATE, BATCH]
+    - id: UK_AI_SAFETY_P4
+      name: "UK AI Safety — DSIT Principle 4: Human Oversight"
+      jurisdiction: UK
+      applies_to: [ESCALATE, BATCH]
+    - id: AU_AI_ETHICS_P3
+      name: "Australia AI Ethics — Principle 3: Human Oversight"
+      jurisdiction: AU
+      applies_to: [ESCALATE, BATCH]
+
+  rule_mapping:
+    high-value-purchase:    [EU_AI_ACT_ART14, NIST_MANAGE_4_1, CANADA_AIDA_S12, UK_AI_SAFETY_P4, AU_AI_ETHICS_P3]
+    budget-reallocation:    [EU_AI_ACT_ART14, NIST_MANAGE_4_1, CANADA_AIDA_S12, UK_AI_SAFETY_P4, AU_AI_ETHICS_P3]
+    employee-record-update: [EU_AI_ACT_ART14, CANADA_AIDA_S12, UK_AI_SAFETY_P4, AU_AI_ETHICS_P3]
+    medium-value-purchase:  [EU_AI_ACT_ART14, CANADA_AIDA_S12, UK_AI_SAFETY_P4]
+    catch-all:              [EU_AI_ACT_ART13]

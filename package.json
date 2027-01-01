@@ -1,0 +1,52 @@
+{
+  "name": "resonance-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.23.0",
+  "description": "MCP proxy that sorts AI agent actions by risk and holds the ones a person should review",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "playwright test",
+    "lint": "eslint packages/shared/src/ packages/proxy/src/ tests/ --max-warnings 0",
+    "type-check": "pnpm --filter @resonance-proxy/shared run build && pnpm --filter @resonance-proxy/proxy run type-check",
+    "seed": "pnpm --filter @resonance-proxy/shared db:seed",
+    "simulate": "pnpm --filter @resonance-proxy/simulator simulate",
+    "demo": "echo 'Run: pnpm seed && pnpm dev (in one terminal) && pnpm simulate (in another)'"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "prisma",
+      "sharp"
+    ],
+    "overrides": {
+      "vite": ">=8.1.7 <9",
+      "esbuild": ">=0.28.1",
+      "postcss": ">=8.5.23 <9",
+      "deepmerge-ts": ">=8.0.0",
+      "effect": ">=3.22.1 <4",
+      "zod": ">=4.6.6 <5",
+      "@auth/core": ">=0.41.3"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^4.1.12"
+  },
+  "author": "Davor Cukeric <davor@cukeric.com>",
+  "license": "BUSL-1.1"
+}

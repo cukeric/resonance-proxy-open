@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.prod
+
+# Build outputs
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Coverage
+coverage/
+
+# Database
+*.db
+*.db-journal
+
+# Vercel
+.vercel/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Turbo
+.turbo/
+
+# Prisma
+packages/shared/prisma/*.db
+
+# Worktrees
+.worktrees/

@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id              String    @id @default(cuid())
+  name            String
+  batchIntervalMin Int      @default(60)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  users           User[]
+  agents          Agent[]
+  decisions       Decision[]
+  batches         Batch[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("REVIEWER") // ADMIN, REVIEWER, VIEWER
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id])
+  reviews      Review[]
+  createdAt    DateTime @default(now())
+}
+
+model Agent {
+  id           String       @id @default(cuid())
+  name         String
+  agentType    String       // procurement, finance, hr
+  apiKeyHash   String       @unique
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id])
+  decisions    Decision[]
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+}
+
+model Decision {
+  id                String   @id @default(cuid())
+  correlationId     String   @unique @default(cuid())
+  agentId           String
+  agent             Agent    @relation(fields: [agentId], references: [id])
+  orgId             String
+  org               Organization @relation(fields: [orgId], references: [id])
+  // Classification
+  domain            String
+  priority          String   // CRITICAL, STANDARD, LOW
+  riskLevel         String   // HIGH, MEDIUM, LOW
+  financialExposure Float?
+  action            String   // AUTO_APPROVE, BATCH, BLOCK, ESCALATE
+  policyRef         String
+  explanation       String
+  // Regulatory compliance framework references (populated by classifier from policy compliance.rule_mapping)
+  regulatoryRefs    String[]
+  // Payload summary (NOT full MCP payload)
+  toolName          String
+  summary           String   // one-line description
+  vendor            String?
+  // State
+  status            String   @default("PENDING") // PENDING, APPROVED, REJECTED, DEFERRED, AUTO_APPROVED, BLOCKED
+  batchId           String?
+  batch             Batch?   @relation(fields: [batchId], references: [id])
+  reviews           Review[]
+  version           Int      @default(1) // optimistic locking
+  createdAt         DateTime @default(now())
+  resolvedAt        DateTime?
+
+  @@index([orgId, status])
+  @@index([orgId, createdAt])
+  @@index([batchId])
+  @@index([agentId])
+}
+
+model Batch {
+  id          String   @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id])
+  windowStart DateTime
+  windowEnd   DateTime
+  domain      String?
+  status      String   @default("OPEN") // OPEN, CLOSED, REVIEWED
+  decisions   Decision[]
+  createdAt   DateTime @default(now())
+  closedAt    DateTime?
+
+  @@index([orgId, status])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  decisionId String
+  decision   Decision @relation(fields: [decisionId], references: [id])
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  action     String   // APPROVED, REJECTED, DEFERRED
+  note       String?
+  createdAt  DateTime @default(now())
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  correlationId String?
+  eventType     String   // decision.created, decision.reviewed, batch.closed, agent.connected
+  actor         String   // userId, agentId, or "system"
+  details       String   // JSON string (not Json type — simpler, compatible)
+  createdAt     DateTime @default(now())
+
+  @@index([correlationId])
+  @@index([eventType])
+  @@index([createdAt])
+}
