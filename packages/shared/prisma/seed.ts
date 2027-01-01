@@ -5,12 +5,13 @@
  * Vendors: Acme Office Supplies, MedTech Partners, LabCore Instruments, CloudInfra Solutions (all fictional)
  *
  * # DEV ONLY — never use these credentials in production
- * Passwords: REMOVED (all users)
+ * Password:  SEED_PASSWORD if set (12+ characters), otherwise a new random one, printed at the end
  * API keys:  rp_test_procurement_key_01 | rp_test_finance_key_01 | rp_test_hr_key_01
  */
 
 import { PrismaClient } from '@prisma/client';
 import argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
 import { hashApiKey } from '../src/auth/api-key.js';
 
 const prisma = new PrismaClient();
@@ -66,6 +67,14 @@ function offset(base: Date, minutes: number): Date {
   return new Date(base.getTime() + minutes * 60_000);
 }
 
+/** One password for the sample users. Never stored in the repository. */
+function seedPassword(): string {
+  const chosen = process.env['SEED_PASSWORD'];
+  if (!chosen) return randomBytes(12).toString('base64url');
+  if (chosen.length < 12) throw new Error('SEED_PASSWORD must be at least 12 characters');
+  return chosen;
+}
+
 async function hashPassword(plain: string): Promise<string> {
   return argon2.hash(plain, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
 }
@@ -75,6 +84,11 @@ async function hashPassword(plain: string): Promise<string> {
 // ---------------------------------------------------------------------------
 
 async function seed(): Promise<void> {
+  if (process.env['NODE_ENV'] === 'production') {
+    throw new Error('The sample data is for local development. Refusing to run with NODE_ENV=production.');
+  }
+  const password = seedPassword();
+
   console.log('Seeding Meridian Healthcare Solutions...\n');
 
   if (!KEEP_EXISTING) {
@@ -102,23 +116,23 @@ async function seed(): Promise<void> {
 
   // ── Users ────────────────────────────────────────────────────────────────
   // # DEV ONLY — never use these credentials in production
-  const pw = await hashPassword('REMOVED');
+  const pw = await hashPassword(password);
 
   const admin = await prisma.user.upsert({
     where: { id: IDS.userAdmin },
-    update: {},
+    update: { passwordHash: pw },
     create: { id: IDS.userAdmin, email: 'admin@meridian.health', passwordHash: pw,
               name: 'Alex Meridian', role: 'ADMIN', orgId: org.id },
   });
   const reviewer = await prisma.user.upsert({
     where: { id: IDS.userReviewer },
-    update: {},
+    update: { passwordHash: pw },
     create: { id: IDS.userReviewer, email: 'sarah.chen@meridian.health', passwordHash: pw,
               name: 'Sarah Chen', role: 'REVIEWER', orgId: org.id },
   });
   const finance = await prisma.user.upsert({
     where: { id: IDS.userFinance },
-    update: {},
+    update: { passwordHash: pw },
     create: { id: IDS.userFinance, email: 'james.okafor@meridian.health', passwordHash: pw,
               name: 'James Okafor', role: 'REVIEWER', orgId: org.id },
   });
@@ -432,10 +446,11 @@ async function seed(): Promise<void> {
   console.log(`  Audit logs: ${auditEntries.length}`);
 
   console.log('\n✓ Seed complete — Meridian Healthcare Solutions ready.\n');
-  console.log('  Test credentials (DEV ONLY):');
-  console.log('    admin@meridian.health        / REMOVED  (ADMIN)');
-  console.log('    sarah.chen@meridian.health   / REMOVED  (REVIEWER — procurement)');
-  console.log('    james.okafor@meridian.health / REMOVED  (REVIEWER — finance)');
+  console.log('  Sample logins (local development only):');
+  console.log('    admin@meridian.health        (ADMIN)');
+  console.log('    sarah.chen@meridian.health   (REVIEWER — procurement)');
+  console.log('    james.okafor@meridian.health (REVIEWER — finance)');
+  console.log(`    Password for all three: ${password}`);
 }
 
 seed()

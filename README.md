@@ -80,7 +80,7 @@ cp .env.example .env            # then fill in the database address and two secr
 set -a; source .env; set +a     # load it into this terminal
 
 pnpm --filter @resonance-proxy/shared db:push
-pnpm seed                       # sample data, and it prints the demo logins
+pnpm seed                       # sample data; prints the demo logins and a new password
 ```
 
 Then start each of these in its own terminal, with `.env` loaded the same way:
@@ -91,7 +91,7 @@ pnpm --filter @resonance-proxy/dashboard dev    # the dashboard, port 3000
 pnpm simulate --fast                            # the pretend agents
 ```
 
-Open `http://localhost:3000` and watch the decisions arrive. The demo logins are for your own machine only. Never use them on a server.
+Open `http://localhost:3000` and watch the decisions arrive. Each time you run the seed it makes up a new password, or uses `SEED_PASSWORD` if you set one. The sample data is for your own machine only, and the seed refuses to run with `NODE_ENV=production`.
 
 ## Good to know
 
